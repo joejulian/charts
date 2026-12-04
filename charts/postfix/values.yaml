@@ -94,6 +94,9 @@ config:
 persistence:
   spool:
     size: 1Gi
+    # Omit storageClassName to use the cluster default. Set it to "" to
+    # explicitly disable dynamic provisioning for prebound volumes.
+    # storageClassName: example-storage
 
 ingress:
   enabled: false

@@ -94,6 +94,8 @@ config:
 persistence:
   spool:
     size: 1Gi
+    # Changing this requires StatefulSet replacement and a data migration.
+    claimTemplateName: spool
     # Omit storageClassName to use the cluster default. Set it to "" to
     # explicitly disable dynamic provisioning for prebound volumes.
     # storageClassName: example-storage

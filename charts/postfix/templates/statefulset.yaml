@@ -159,6 +159,9 @@ spec:
       - metadata:
           name: spool
         spec:
+          {{- if hasKey .Values.persistence.spool "storageClassName" }}
+          storageClassName: {{ .Values.persistence.spool.storageClassName | quote }}
+          {{- end }}
           accessModes:
             - ReadWriteOnce
           resources:

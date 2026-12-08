@@ -1,7 +1,7 @@
 image:
   repository: ghcr.io/leejet/stable-diffusion.cpp
   # Published upstream Vulkan image for commit 2f886889e6e8b78738d6b87f7191f6018557c551.
-  tag: master-vulkan@sha256:e47043d6f0fbc5e914b0faeeeb63fceaaa3c6ce54b82380439bc40e7a8dc5308
+  tag: master-vulkan@sha256:0c64a7460e988320867ff0e560fe2b52aa54ecfb6a048f23eccb440165045f28
   pullPolicy: IfNotPresent
 imagePullSecrets: []
 # Relative LoRA discovery must not traverse the container filesystem root.

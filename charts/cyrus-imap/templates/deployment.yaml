@@ -75,26 +75,18 @@ spec:
               containerPort: 2003
             - name: sieve
               containerPort: 4190
-          livenessProbe:
-            tcpSocket:
-              port: imap
-            initialDelaySeconds: 90
-            periodSeconds: 10
-          {{- if .Values.mainContainer.mountGuard.enabled }}
-          startupProbe:
+          {{- range $name, $settings := .Values.probes }}
+          {{ $name }}Probe:
             exec:
               command:
-                - /usr/sbin/mountpoint
-                - -q
-                - /data/imap_db/socket
-            periodSeconds: 5
-            failureThreshold: 3
+                - /usr/bin/timeout
+                - 8s
+                - /bin/bash
+                - /config/healthcheck.sh
+                - {{ $.Values.tls.enabled | quote }}
+                - {{ $.Values.mainContainer.mountGuard.enabled | quote }}
+            {{- toYaml $settings | nindent 12 }}
           {{- end }}
-          readinessProbe:
-            tcpSocket:
-              port: imap
-            initialDelaySeconds: 60
-            periodSeconds: 10
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:

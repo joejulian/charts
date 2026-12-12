@@ -5,6 +5,8 @@ metadata:
   labels:
     {{- include "cyrus-imap.labels" . | nindent 4 }}
 data:
+  healthcheck.sh: |
+{{ .Files.Get "files/healthcheck.sh" | indent 4 }}
   cyrus.conf: |
 {{ .Values.config.cyrusConf | indent 4 }}
   imapd.conf: |

@@ -20,6 +20,21 @@ podSecurityContext: {}
 securityContext: {}
 resources: {}
 
+# The probe checks local protocol responses without mailbox credentials.
+probes:
+  startup:
+    periodSeconds: 10
+    timeoutSeconds: 10
+    failureThreshold: 30
+  readiness:
+    periodSeconds: 10
+    timeoutSeconds: 10
+    failureThreshold: 2
+  liveness:
+    periodSeconds: 30
+    timeoutSeconds: 10
+    failureThreshold: 3
+
 config:
   cyrusConf: |
     START {

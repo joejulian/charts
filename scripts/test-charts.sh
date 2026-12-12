@@ -56,6 +56,52 @@ assert_cyrus_imap_mount_guard() {
 /usr/sbin/ss -H -lnt "sport = :143" | /usr/bin/grep -q .'
 }
 
+assert_cyrus_imap_probe_recovery() {
+  local namespace="$1"
+  local pod restarts ready current recovered=false removed=false
+  pod="$(kubectl -n "${namespace}" get pods -l app.kubernetes.io/name=cyrus-imap \
+    -o json | jq -er '[.items[] | select(.metadata.deletionTimestamp == null) |
+      select(any(.status.conditions[]?; .type == "Ready" and .status == "True"))] |
+      if length == 1 then .[0].metadata.name else error("expected one ready Cyrus pod") end')"
+  restarts="$(kubectl -n "${namespace}" get pod "${pod}" -o json | \
+    jq '.status.containerStatuses[] | select(.name == "cyrus-imap") | .restartCount')"
+
+  # Keep TCP listeners open while preventing IMAP protocol responses.
+  kubectl -n "${namespace}" exec "${pod}" -c cyrus-imap -- \
+    /bin/bash -ec 'pkill -STOP -x master; pkill -STOP -x imapd'
+  kubectl -n "${namespace}" wait --for=condition=Ready=false "pod/${pod}" --timeout=60s
+  for _ in {1..10}; do
+    if kubectl -n "${namespace}" get endpointslices \
+      -l kubernetes.io/service-name=cyrus-imap -o json | \
+      jq -e '[.items[].endpoints[]? | select(.conditions.ready == true)] | length == 0' >/dev/null; then
+      removed=true
+      break
+    fi
+    sleep 1
+  done
+  if [[ "${removed}" != true ]]; then
+    echo "Cyrus remained a ready service endpoint after IMAP stopped responding" >&2
+    return 1
+  fi
+
+  for _ in {1..90}; do
+    read -r current ready < <(kubectl -n "${namespace}" get pod "${pod}" -o json | \
+      jq -r '.status.containerStatuses[] | select(.name == "cyrus-imap") | "\(.restartCount) \(.ready)"')
+    if (( current > restarts )) && [[ "${ready}" == true ]]; then
+      recovered=true
+      break
+    fi
+    sleep 2
+  done
+  if [[ "${recovered}" != true ]]; then
+    echo "Cyrus failed to restart and recover after IMAP stopped responding" >&2
+    return 1
+  fi
+  kubectl -n "${namespace}" exec "${pod}" -c cyrus-imap -- \
+    /usr/bin/timeout 8s /bin/bash /config/healthcheck.sh true true
+  assert_cyrus_imap_ready "${namespace}"
+}
+
 hostpath_pv_remediator_job_manifest() {
   local namespace="$1"
   local node="$2"
@@ -502,6 +548,9 @@ setup_chart_fixtures() {
   local namespace="$2"
 
   case "${chart_name}" in
+    cyrus-imap)
+      python3 "${REPO_ROOT}/ci/fixtures/cyrus-imap/setup-tls.py" "${namespace}"
+      ;;
     zigbee-bridge)
       kubectl -n "${namespace}" create configmap zigbee-bridge-config \
         --from-file=config.toml="${REPO_ROOT}/ci/fixtures/zigbee-bridge/config.toml" \
@@ -666,6 +715,10 @@ test_chart() {
   install_chart_with_diagnostics "${chart_name}" "${namespace}" "${release_name}" "${helm_args[@]}"
   wait_for_workloads "${namespace}"
   run_chart_tests "${chart_name}" "${release_name}" "${namespace}"
+
+  if [[ "${chart_name}" == "cyrus-imap" ]]; then
+    assert_cyrus_imap_probe_recovery "${namespace}"
+  fi
 
   if [[ "${chart_name}" == "zigbee-bridge" ]]; then
     helm "${helm_args[@]}" --set maintenance=true

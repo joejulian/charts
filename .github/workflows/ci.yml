@@ -46,6 +46,8 @@ jobs:
         run: python3 scripts/test-kadalu-resources.py
       - name: Verify conditional OpenLDAP migration resources
         run: python3 scripts/test-openldap-resources.py
+      - name: Verify Cyrus protocol probes
+        run: python3 scripts/test-cyrus-probes.py
       - name: Verify Zigbee bridge ownership and persistence
         run: python3 scripts/test-zigbee-bridge.py
 

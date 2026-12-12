@@ -13,3 +13,6 @@ data:
   {{- with .Values.resources }}
   resources: {{ . | toJson | quote }}
   {{- end }}
+  {{- with .Values.resourcesByServer }}
+  resourcesByServer: {{ . | toJson | quote }}
+  {{- end }}

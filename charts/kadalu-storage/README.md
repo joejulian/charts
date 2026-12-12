@@ -24,3 +24,10 @@ container. For example, `resources.requests.cpu: "1"` and
 the existing serial rollout and heal checks. Equal CPU values alone do not
 provide exclusive cores; that additionally requires the appropriate node CPU
 Manager policy and qualifying pod QoS.
+
+`resourcesByServer` maps server StatefulSet names to complete resource budgets.
+For example, `resourcesByServer.server-vault-1` replaces the budget for that
+server. Other servers retain `resources`. Removing the entry restores the common
+budget. Empty defaults preserve existing ConfigMaps. Deploy an operator with
+per-server resource support before setting a nonempty map. This field uses the
+existing serial rollout and heal checks.

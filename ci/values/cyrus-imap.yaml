@@ -20,6 +20,12 @@ config:
     sendmail: /usr/sbin/sendmail
     hashimapspool: false
     sql_engine: sqlite
+    tls_server_cert: /tls/tls.crt
+    tls_server_key: /tls/tls.key
+
+tls:
+  enabled: true
+  existingSecret: fixture-cyrus-tls
 
 persistence:
   data:

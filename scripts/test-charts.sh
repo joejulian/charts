@@ -60,7 +60,9 @@ assert_cyrus_imap_probe_recovery() {
   local namespace="$1"
   local pod restarts ready current recovered=false removed=false
   pod="$(kubectl -n "${namespace}" get pods -l app.kubernetes.io/name=cyrus-imap \
-    -o jsonpath='{.items[0].metadata.name}')"
+    -o json | jq -er '[.items[] | select(.metadata.deletionTimestamp == null) |
+      select(any(.status.conditions[]?; .type == "Ready" and .status == "True"))] |
+      if length == 1 then .[0].metadata.name else error("expected one ready Cyrus pod") end')"
   restarts="$(kubectl -n "${namespace}" get pod "${pod}" -o json | \
     jq '.status.containerStatuses[] | select(.name == "cyrus-imap") | .restartCount')"
 

@@ -8,10 +8,12 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def render(chart, resources, success=True):
+def render(chart, resources, success=True, overrides=None):
     args = ["helm", "template", "fixture", str(ROOT / "charts" / chart)]
     if resources is not None:
         args += ["--set-json", "resources=" + json.dumps(resources)]
+    if overrides is not None:
+        args += ["--set-json", "resourcesByServer=" + json.dumps(overrides)]
     result = subprocess.run(args, capture_output=True, text=True, check=False)
     if not success:
         assert result.returncode != 0, "invalid resource settings unexpectedly rendered"
@@ -36,4 +38,13 @@ for chart in ["kadalu-csi", "kadalu-storage"]:
         value = {"kadalu-nodeplugin": invalid} if chart == "kadalu-csi" else invalid
         render(chart, value, success=False)
 render("kadalu-csi", {"typo-container": budget}, success=False)
+assert "resourcesByServer" not in render("kadalu-storage", None)
+assert "resourcesByServer" not in render("kadalu-storage", None, overrides={})
+overrides = {"server-vault-1": budget}
+data = render("kadalu-storage", budget, overrides=overrides)
+assert json.loads(data["resourcesByServer"]) == overrides
+assert json.loads(data["resources"]) == budget
+for invalid in [[], {"SERVER-vault-1": budget}, {"vault": budget},
+                {"server-vault-1": {"requests": {"memory": "invalid"}}}]:
+    render("kadalu-storage", None, success=False, overrides=invalid)
 print("Kadalu resource configuration preserves component ownership and rejects malformed budgets")

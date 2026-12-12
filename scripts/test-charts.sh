@@ -698,13 +698,17 @@ test_chart() {
   setup_chart_fixtures "${chart_name}" "${namespace}"
 
   if [[ "${chart_name}" == "cyrus-imap" ]]; then
+    helm_args+=(--server-side=true --force-conflicts)
     previous_helm_args=(upgrade --install "${release_name}" \
       oci://ghcr.io/joejulian/charts/cyrus-imap \
-      --version 0.1.4 -n "${namespace}" --wait --timeout 10m)
+      --version 0.1.4 -n "${namespace}" --server-side=false --wait --timeout 10m)
     if [[ -f "${values_file}" ]]; then
       previous_helm_args+=(-f "${values_file}")
     fi
     helm "${previous_helm_args[@]}"
+    python3 "${REPO_ROOT}/ci/fixtures/cyrus-imap/legacy-probe-ownership.py" "${namespace}" seed
+    helm "${previous_helm_args[@]}" --server-side=true --force-conflicts
+    python3 "${REPO_ROOT}/ci/fixtures/cyrus-imap/legacy-probe-ownership.py" "${namespace}" repair
   fi
 
   install_chart_with_diagnostics "${chart_name}" "${namespace}" "${release_name}" "${helm_args[@]}"

@@ -1,3 +1,4 @@
+# Exercise TLS through legacy ownership adoption and server-side upgrades.
 config:
   imapdConf: |
     configdirectory: /data/imap_db

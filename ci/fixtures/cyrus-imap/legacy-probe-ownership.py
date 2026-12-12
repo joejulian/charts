@@ -19,8 +19,15 @@ if phase == "seed":
     indices = [i for i, entry in enumerate(fields)
                if entry["manager"] == "helm" and entry["operation"] == "Update"]
     assert len(indices) == 1
-    patch.append({"op": "replace", "path": f"/metadata/managedFields/{indices[0]}/manager",
-                  "value": "before-first-apply"})
+    legacy = dict(fields[indices[0]], manager="before-first-apply")
+    key = 'k:{"name":"cyrus-imap"}'
+    old = legacy["fieldsV1"]["f:spec"]["f:template"]["f:spec"]["f:containers"][key]
+    handlers = {probe: {"f:tcpSocket": old[probe]["f:tcpSocket"]}
+                for probe in ("f:livenessProbe", "f:readinessProbe")}
+    legacy["fieldsV1"] = {"f:spec": {"f:template": {"f:spec": {
+        "f:containers": {key: handlers}}}}}
+    patch.append({"op": "replace", "path": f"/metadata/managedFields/{indices[0]}",
+                  "value": legacy})
 else:
     key = 'k:{"name":"cyrus-imap"}'
 

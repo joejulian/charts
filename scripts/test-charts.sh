@@ -532,6 +532,11 @@ else:
     cyrus-imap)
       assert_cyrus_imap_ready "${namespace}"
       assert_cyrus_imap_mount_guard "${namespace}"
+      kubectl -n "${namespace}" get deployment "${release_name}" -o json | \
+        jq -e '.spec.template.spec.containers[] | select(.name == "cyrus-imap") |
+          [.startupProbe, .readinessProbe, .livenessProbe] |
+          all(.exec.command[3] == "/config/healthcheck.sh" and
+              .tcpSocket == null and (.initialDelaySeconds // 0) == 0)' >/dev/null
       ;;
     hostpath-pv-remediator)
       helm test "${release_name}" -n "${namespace}" --timeout 5m

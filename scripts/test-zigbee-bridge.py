@@ -23,6 +23,17 @@ render("--set-string", "image.repository=", success=False)
 render("--set-string", "image.tag=", success=False)
 render("--set-string", "image.digest=sha256:broken", success=False)
 render("--set-string", "configMapName=", success=False)
+for filename in ("", "../config.yaml", "/config.yaml", "nested/config.yml", "config.json", "config.YAML"):
+    render("--set-string", f"configFileName={filename}", success=False)
+render("--set", "configFileName=true", success=False)
+
+for filename in ("config.yaml", "config.yml", "native-settings_1.yaml"):
+    objects = render("--set-string", f"configFileName={filename}")
+    stateful = next(obj for obj in objects if obj["kind"] == "StatefulSet")
+    pod = stateful["spec"]["template"]["spec"]
+    assert pod["containers"][0]["args"] == ["run", "--config", f"/etc/zigbee-bridge/{filename}"]
+    config_volume = next(volume for volume in pod["volumes"] if volume["name"] == "config")
+    assert config_volume["configMap"] == {"name": "fixture-config"}
 
 for arguments, storage in [
     ([], "new"),
@@ -34,6 +45,7 @@ for arguments, storage in [
     spec = stateful["spec"]
     pod = spec["template"]["spec"]
     container = pod["containers"][0]
+    assert container["args"] == ["run", "--config", "/etc/zigbee-bridge/config.toml"]
     service = next(obj for obj in objects if obj["kind"] == "Service")
     assert spec["replicas"] == 1
     assert pod["automountServiceAccountToken"] is False
@@ -64,7 +76,7 @@ assert stateful["spec"]["replicas"] == 0
 assert stateful["spec"]["template"]["spec"]["containers"][0]["image"].endswith("@sha256:" + "a" * 64)
 print("zigbee-bridge ownership, image, persistence and security render checks passed")
 
-objects = render("--set", "maintenance=true")
+objects = render("--set", "maintenance=true", "--set-string", "configFileName=config.yaml")
 stateful = next(obj for obj in objects if obj["kind"] == "StatefulSet")
 service = next(obj for obj in objects if obj["kind"] == "Service")
 pod = stateful["spec"]["template"]

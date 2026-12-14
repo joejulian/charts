@@ -15,6 +15,7 @@
       "additionalProperties": false
     },
     "configMapName": {"type": "string"},
+    "configFileName": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.(toml|yaml|yml)$"},
     "existingSecret": {"type": "string"},
     "service": {
       "type": "object",

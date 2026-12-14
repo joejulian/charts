@@ -3,7 +3,15 @@
 This chart deploys one Rust Zigbee-to-MQTT process. The application is in
 development; this chart does not establish physical or beta qualification.
 There is no default application image. Supply a published repository and an
-immutable tag or digest, plus a ConfigMap containing `config.toml`.
+immutable tag or digest, plus a ConfigMap containing the selected configuration file.
+
+`configFileName` defaults to `config.toml`, preserving existing deployments.
+Set it to `config.yaml` or `config.yml` for a YAML-capable application image,
+and use that same key in the ConfigMap. The value accepts a basename ending
+in `.toml`, `.yaml` or `.yml`, with letters, digits, dots, underscores or hyphens.
+Its first character must be a letter or digit. The chart mounts the ConfigMap
+at `/etc/zigbee-bridge` and passes the selected path to `run --config`.
+Preserve the effective settings and data directory when converting the content.
 
 The configuration must set `data_dir = "/var/lib/zigbee-bridge/data"`, frontend
 `listen = "0.0.0.0:8080"`, assets

@@ -12,8 +12,10 @@ image:
 imagePullSecrets: []
 fullnameOverride: ""
 
-# A ConfigMap containing config.toml. Paths below match the container defaults.
+# A ConfigMap containing the selected configuration filename.
 configMapName: ""
+# A basename ending in .toml, .yaml or .yml; TOML preserves existing deployments.
+configFileName: config.toml
 # Secrets are supplied as environment variables (for example ZIGBEE_FRONTEND_TOKEN).
 existingSecret: ""
 

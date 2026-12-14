@@ -36,7 +36,7 @@ spec:
           command: [/bin/sleep]
           args: [infinity]
           {{- else }}
-          args: [run, --config, /etc/zigbee-bridge/config.toml]
+          args: [run, --config, {{ printf "/etc/zigbee-bridge/%s" .Values.configFileName | quote }}]
           {{- end }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
@@ -76,7 +76,7 @@ spec:
       volumes:
         - name: config
           configMap:
-            name: {{ required "configMapName must contain config.toml" .Values.configMapName }}
+            name: {{ required "configMapName must contain the selected configFileName key" .Values.configMapName }}
         {{- if or (not .Values.persistence.enabled) .Values.persistence.existingClaim }}
         - name: data
           {{- if .Values.persistence.enabled }}

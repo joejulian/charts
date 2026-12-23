@@ -9,6 +9,7 @@
       "required": ["enabled", "image", "progressDeadlineSeconds", "verbose"],
       "properties": {
         "enabled": {"type": "boolean"},
+        "automaticNodeRollout": {"type": "boolean"},
         "progressDeadlineSeconds": {"type": "integer", "minimum": 1},
         "verbose": {"type": "string", "enum": ["yes", "no"]},
         "image": {"$ref": "#/definitions/image"}

@@ -1,5 +1,6 @@
 operator:
   enabled: true
+  automaticNodeRollout: false
   image:
     fullOverride: ""
     repository: ghcr.io/joejulian/kadalu-operator

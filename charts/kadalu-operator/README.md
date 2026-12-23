@@ -5,6 +5,15 @@ operator remains the sole reconciler for generated CSI and storage-server
 workloads. Install `kadalu-csi` and `kadalu-storage` in the same namespace to
 provide independently versioned component image configuration.
 
+Set `operator.automaticNodeRollout=true` with an operator image that supports
+automatic CSI maintenance. The default retains manual node rotation. Enabling
+this value grants node update, workload read, and pod eviction permissions.
+
+The operator applies `PreferNoSchedule` taints to pending nodes, then upgrades
+one CSI client at a time. Disruption budgets and remaining mounts can hold
+maintenance. Each node loses its pending taint after storage and workload
+checks pass. Progress persists in the `kadalu-csi-rollout` ConfigMap.
+
 For a migration from Kadalu's monolithic chart, first upgrade once with
 `migration.retainComponentRBAC=true`. Install the CSI and storage charts with
 Helm ownership takeover enabled and set

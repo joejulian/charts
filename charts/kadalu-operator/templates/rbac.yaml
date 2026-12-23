@@ -6,6 +6,23 @@ metadata:
   labels:
     {{- include "kadalu-operator.labels" . | nindent 4 }}
 rules:
+{{- if .Values.operator.automaticNodeRollout }}
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "update"]
+  - apiGroups: [""]
+    resources: ["pods", "persistentvolumeclaims"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/eviction"]
+    verbs: ["create"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets"]
+    verbs: ["get"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["csinodes"]
+    verbs: ["get"]
+{{- end }}
   - apiGroups: ["storage.k8s.io"]
     resources: ["csidrivers", "storageclasses"]
     verbs: ["create", "delete", "get", "list", "update", "patch"]
@@ -45,6 +62,11 @@ rules:
   - apiGroups: ["apps"]
     resources: ["daemonsets", "statefulsets"]
     verbs: ["create", "delete", "get", "list", "patch", "update"]
+{{- if .Values.operator.automaticNodeRollout }}
+  - apiGroups: ["apps"]
+    resources: ["controllerrevisions"]
+    verbs: ["get", "list"]
+{{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

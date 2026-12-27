@@ -30,6 +30,12 @@ for enabled in (False, True):
     assert any("pods/eviction" in rule["resources"] for rule in role["rules"]) == enabled
     assert any("nodes" in rule["resources"] and "update" in rule["verbs"]
                for rule in role["rules"]) == enabled
+    database_rules = [rule for rule in role["rules"]
+                      if "postgresql.cnpg.io" in rule["apiGroups"]]
+    assert bool(database_rules) == enabled
+    if enabled:
+        assert database_rules == [{"apiGroups": ["postgresql.cnpg.io"],
+                                   "resources": ["clusters"], "verbs": ["get"]}]
     assert not any("pods" in rule["resources"] and "delete" in rule["verbs"]
                    for rule in role["rules"])
     assert not any("secrets" in rule["resources"] for rule in role["rules"])
